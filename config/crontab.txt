@@ -1,0 +1,6 @@
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+# Catat resource tiap 5 menit
+*/5 * * * * /opt/pipeline/scripts/log_resource.sh >> /opt/pipeline/logs/cron.log 2>&1
+# Salin access log lalu jalankan pipeline tiap jam (maksimal 3 halaman API)
+0 * * * * /opt/pipeline/scripts/fetch_access_log.sh >> /opt/pipeline/logs/cron.log 2>&1; /opt/pipeline/scripts/run_pipeline.sh ID 3 >> /opt/pipeline/logs/cron.log 2>&1
