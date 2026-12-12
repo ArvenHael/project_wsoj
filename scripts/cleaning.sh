@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cleaning.sh - bersihkan data GBIF (JSON -> CSV) dan proses access log Apache
-# Usage: scripts/cleaning.sh [FILE_ACCESS_LOG]
+# Usage: scripts/cleaning.sh [FILE_ACCESS_LOG]   (atau DATE=YYYY-MM-DD scripts/cleaning.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DATE="${DATE:-$(date +%F)}"
@@ -16,12 +16,16 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 [[ -s "$RAW" ]] || { echo "$RAW tidak ada, jalankan ingestion.sh dulu" >&2; exit 1; }
 HEADER="gbifID,scientificName,kingdom,country,eventDate,year,decimalLatitude,decimalLongitude,basisOfRecord,datasetKey"
 
-# jq: ekstrak field -> grep: buang baris kosong -> sed: rapikan spasi -> awk: validasi & dedupe
-jq -r '.results[]? | [
-    (.gbifID // ""), (.scientificName // ""), (.kingdom // ""), (.country // ""),
-    (.eventDate // ""), (.year // ""), (.decimalLatitude // ""),
-    (.decimalLongitude // ""), (.basisOfRecord // ""), (.datasetKey // "")
+# jq: ubah nilai kosong jadi string kosong, buang koma dan tanda kutip dari teks,
+#     lalu tulis CSV. Dengan begitu tidak ada koma yang menggeser kolom.
+jq -r 'def s: (. // "") | tostring | gsub(","; " ") | gsub("\""; "");
+  .results[]? | [
+    (.gbifID | s), (.scientificName | s), (.kingdom | s), (.country | s),
+    (.eventDate | s), (.year | s), (.decimalLatitude | s),
+    (.decimalLongitude | s), (.basisOfRecord | s), (.datasetKey | s)
   ] | @csv' "$RAW" > "$TMP/raw.csv"
+
+# grep: buang baris kosong -> sed: rapikan spasi -> awk: validasi & dedupe
 grep -v '^[[:space:]]*$' "$TMP/raw.csv" > "$TMP/g.csv" || true
 sed -E 's/  +/ /g; s/^ +| +$//g' "$TMP/g.csv" > "$TMP/s.csv"
 awk -F',' -v hdr="$HEADER" '
