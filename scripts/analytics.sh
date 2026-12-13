@@ -13,7 +13,7 @@ mkdir -p output
 {
   echo "kategori,label,nilai"
   echo "total,data_bersih,$(($(wc -l < "$IN") - 1))"
-  awk -F',' 'NR>1{gsub(/"/,"",$2); print $2}' "$IN" | sort | uniq -c | sort -rn | head -10 \
+  awk -F',' 'NR>1{gsub(/"/,"",$2); print $2}' "$IN" | sort | uniq -c | sort -rn | awk 'NR<=10' \
     | awk '{c=$1; $1=""; sub(/^ /,""); print "top_spesies," $0 "," c}'
   awk -F',' 'NR>1{gsub(/"/,"",$6); if ($6!="") print $6}' "$IN" | sort | uniq -c \
     | awk '{print "per_tahun," $2 "," $1}' | sort -t, -k2,2n
